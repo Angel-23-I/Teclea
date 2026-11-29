@@ -59,6 +59,8 @@ export interface Song {
   shiftedNotes: number;
   /** Avisos del importador para mostrar al usuario (repeticiones ignoradas, etc.). */
   warnings: string[];
+  /** Dificultad de las canciones incluidas: 1 inicial, 2 fácil, 3 media. */
+  level?: 1 | 2 | 3;
 }
 
 export function sortNotes(notes: SongNote[]): SongNote[] {

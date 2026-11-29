@@ -1,8 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { initialBpm } from './core/song/types';
+import { initialBpm, type Song } from './core/song/types';
 import { engine } from './playback/usePlayback';
 import { practice } from './practice/controller';
-import { useCurrentSong } from './state/library';
+import { useCurrentSong, useLibrary } from './state/library';
+import { usePracticeSettings } from './state/practice';
+import { useCurrentProfile, useProfiles, type Profile } from './state/profiles';
+import { Avatar, ProfilePicker } from './ui/ProfilePicker';
+import { KidsScreen } from './ui/kids/KidsScreen';
 import { useInputSettings } from './state/inputSettings';
 import { InputDialog } from './ui/InputDialog';
 import { useInputSummary } from './ui/useInputSummary';
@@ -29,9 +33,39 @@ export default function App() {
   const [inputsOpen, setInputsOpen] = useState(false);
   const [progressOpen, setProgressOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const profile = useCurrentProfile();
+  // Al abrir: si hay varios perfiles se pregunta quién toca; un perfil de niño empieza en «Aprende».
+  const [profilesOpen, setProfilesOpen] = useState<'start' | 'switch' | null>(() =>
+    useProfiles.getState().profiles.length > 1 ? 'start' : null,
+  );
+  const [kidsOpen, setKidsOpen] = useState(() => useProfiles.getState().profiles.length === 1 && profile.kid);
   const stageView = useViewSettings((v) => v.stageView);
   const streak = useProgress((p) => currentStreak(p.days));
-  const anyDialog = libraryOpen || inputsOpen || progressOpen || settingsOpen;
+  const anyDialog =
+    libraryOpen || inputsOpen || progressOpen || settingsOpen || kidsOpen || profilesOpen != null;
+
+  const onProfileChosen = (p: Profile) => {
+    setProfilesOpen(null);
+    if (p.kid) {
+      if (useViewSettings.getState().noteLabels === 'none') useViewSettings.getState().setNoteLabels('latin');
+      openKids();
+    }
+  };
+  const openKids = () => {
+    engine.pause();
+    setKidsOpen(true);
+  };
+  // Canción de «Mis canciones»: con los ajustes más fáciles.
+  const playKidSong = (s: Song) => {
+    useLibrary.getState().select(s.id);
+    usePracticeSettings.getState().setMode('wait');
+    usePracticeSettings.getState().setHands('right');
+    engine.setSpeed(0.8);
+    const view = useViewSettings.getState();
+    view.setStageView('notes');
+    if (view.noteLabels === 'none') view.setNoteLabels('latin');
+    setKidsOpen(false);
+  };
   const inputSummary = useInputSummary();
   const loadedId = useRef<string | null>(null);
 
@@ -98,6 +132,15 @@ export default function App() {
         </button>
         <button
           type="button"
+          onClick={openKids}
+          aria-haspopup="dialog"
+          className="flex items-center gap-1.5 rounded-full bg-rh/15 py-1.5 pr-3.5 pl-3 text-[13px] font-semibold text-rh hover:bg-rh/25"
+        >
+          <span aria-hidden="true">★</span>
+          Aprende
+        </button>
+        <button
+          type="button"
           onClick={() => setInputsOpen(true)}
           aria-haspopup="dialog"
           className="ml-auto flex min-w-0 items-center gap-2 rounded-full border border-line bg-panel-2 py-1.5 pr-3 pl-2.5 text-[12.5px] hover:border-[#3a4566]"
@@ -133,6 +176,17 @@ export default function App() {
           className="grid size-[34px] place-items-center rounded-full border border-line bg-panel-2 text-muted hover:border-[#3a4566] hover:text-fg"
         >
           <GearIcon />
+        </button>
+        <button
+          type="button"
+          onClick={() => setProfilesOpen('switch')}
+          aria-haspopup="dialog"
+          aria-label={`Perfil: ${profile.name}. Cambiar de perfil`}
+          title="Cambiar de perfil"
+          className="flex items-center gap-2 rounded-full border border-line bg-panel-2 py-1 pr-3 pl-1 text-[12.5px] hover:border-[#3a4566]"
+        >
+          <Avatar profile={profile} size={28} />
+          <span className="max-w-24 truncate">{profile.name}</span>
         </button>
       </header>
 
@@ -211,6 +265,13 @@ export default function App() {
       <InputDialog open={inputsOpen} onClose={() => setInputsOpen(false)} />
       <ProgressDialog open={progressOpen} onClose={() => setProgressOpen(false)} />
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      {kidsOpen && <KidsScreen onClose={() => setKidsOpen(false)} onPlaySong={playKidSong} />}
+      {profilesOpen && (
+        <ProfilePicker
+          onDone={onProfileChosen}
+          onCancel={profilesOpen === 'switch' ? () => setProfilesOpen(null) : undefined}
+        />
+      )}
     </div>
   );
 }

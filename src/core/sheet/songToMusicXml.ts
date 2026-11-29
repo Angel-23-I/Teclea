@@ -303,7 +303,11 @@ export function songToMusicXml(song: Song): string {
         if (onset > pos) parts.push(restXml(onset - pos, grid, staff));
         const naturalEnd = Math.max(...chord.map((n) => n.end));
         const limit = onsets[j + 1] ?? len;
-        const end = Math.min(naturalEnd, limit);
+        // Una nota tocada un poco más corta que su figura (lo normal) se escribe con la figura
+        // entera, no con un silencio diminuto detrás.
+        const gap = limit - naturalEnd;
+        const legato = gap > 0 && gap <= Math.max(GRID_STEP[grid], 0.15 * (naturalEnd - onset));
+        const end = legato ? limit : Math.min(naturalEnd, limit);
         // Lo que sigue sonando al acabar el compás continúa, ligado, en el siguiente.
         const carries = j === onsets.length - 1 && naturalEnd > len && m + 1 < starts.length;
         if (carries) {

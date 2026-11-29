@@ -102,3 +102,13 @@ describe('armadura de las canciones incluidas', () => {
     expect(guessFifths(BUILTIN_SONGS[1]!.notes)).toBe(0);
   });
 });
+
+describe('figuras completas', () => {
+  it('una redonda tocada un 4 % más corta se escribe como redonda, sin silencios', () => {
+    const estrellita = BUILTIN_SONGS.find((s) => s.id === 'builtin-estrellita')!;
+    const xml = songToMusicXml(estrellita);
+    const firstMeasure = xml.slice(xml.indexOf('<measure number="1"'), xml.indexOf('<measure number="2"'));
+    expect(firstMeasure).toContain('<type>whole</type>');
+    expect(firstMeasure).not.toContain('<rest/>');
+  });
+});

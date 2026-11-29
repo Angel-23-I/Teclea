@@ -1,5 +1,6 @@
 import { engine } from '../playback/usePlayback';
 import { usePracticeLive } from '../state/practice';
+import { useProfiles } from '../state/profiles';
 import { useProgress } from '../state/progress';
 
 const FLUSH_EVERY = 15;
@@ -28,6 +29,10 @@ class ProgressTracker {
       this.lastHits = hits;
     });
     window.addEventListener('pagehide', () => this.flush());
+    // Lo que llevaba el perfil anterior se le apunta a él, no al nuevo.
+    useProfiles.subscribe((s, prev) => {
+      if (s.currentId !== prev.currentId) this.flush(prev.currentId);
+    });
   }
 
   private onTick = (): void => {
@@ -47,13 +52,13 @@ class ProgressTracker {
     }
   };
 
-  flush(): void {
+  flush(profileId?: string): void {
     const seconds = Math.round(this.pendingSeconds * 10) / 10;
     const hits = this.pendingHits;
     if (seconds <= 0 && hits <= 0) return;
     this.pendingSeconds = 0;
     this.pendingHits = 0;
-    void useProgress.getState().addTime(seconds, hits);
+    void useProgress.getState().addTime(seconds, hits, Date.now(), profileId);
   }
 }
 

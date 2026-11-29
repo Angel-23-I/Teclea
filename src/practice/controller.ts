@@ -4,6 +4,7 @@ import { audioInput, inputHub } from '../input/setup';
 import type { NoteEvent } from '../input/types';
 import { engine } from '../playback/usePlayback';
 import { bestKey, usePracticeLive, usePracticeSettings } from '../state/practice';
+import { currentProfileId } from '../state/profiles';
 import { useProgress } from '../state/progress';
 
 /** Efecto visual de una nota juzgada (chispas, "Perfecto", "Fallo"…), para la escena. */
@@ -128,7 +129,7 @@ class PracticeController {
     if (summary.hits + summary.misses + summary.wrong === 0) return;
     const record = usePracticeSettings
       .getState()
-      .recordBest(bestKey(song.id, s.mode, s.hands), summary.accuracy);
+      .recordBest(bestKey(currentProfileId(), song.id, s.mode, s.hands), summary.accuracy);
     usePracticeLive.getState().setSummary({ ...summary, record });
     void useProgress.getState().addSession({
       songId: song.id,
