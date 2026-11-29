@@ -1,10 +1,11 @@
 import { unzipSync } from 'fflate';
-import { ImportError, baseName, hashBytes } from './importError';
+import { ImportError, hashBytes, titleFromFileName } from './importError';
 import { barLengthInQuarters, makeQuarterToSeconds, type TempoAt, type TimeSignatureAt } from './measures';
 import { fitNotesToRange } from './rangeFit';
 import {
   averagePitch,
   guessRoles,
+  recountTracks,
   sortNotes,
   type Finger,
   type Song,
@@ -64,7 +65,8 @@ export function importMusicXml(xml: string, fileName: string, idBytes?: Uint8Arr
   }
 
   const warnings = new Set<string>();
-  const title = text(kid(root, 'work'), 'work-title') ?? text(root, 'movement-title') ?? baseName(fileName);
+  const title =
+    text(kid(root, 'work'), 'work-title') ?? text(root, 'movement-title') ?? titleFromFileName(fileName);
   const composer =
     kids(kid(root, 'identification') ?? root, 'creator')
       .find((c) => c.getAttribute('type') === 'composer')
@@ -255,7 +257,7 @@ export function importMusicXml(xml: string, fileName: string, idBytes?: Uint8Arr
     title,
     composer,
     source: 'musicxml',
-    tracks,
+    tracks: recountTracks(tracks, notes),
     notes,
     measures: measureStartsQ.map(toSec).filter((t) => t <= duration + 1e-6),
     timeSignature: [firstSig?.beats ?? 4, firstSig?.beatType ?? 4],
@@ -295,5 +297,7 @@ export function mxlScore(bytes: Uint8Array): Uint8Array {
 
 /** Importa MusicXML comprimido (.mxl), que es un zip con la partitura dentro. */
 export function importMxl(bytes: Uint8Array, fileName: string): Song {
-  return importMusicXml(decodeXml(mxlScore(bytes)), fileName, bytes);
+  // El id sale de la partitura de dentro: la misma obra en .mxl y en .musicxml es la misma canción.
+  const score = mxlScore(bytes);
+  return importMusicXml(decodeXml(score), fileName, score);
 }

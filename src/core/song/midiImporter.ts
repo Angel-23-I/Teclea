@@ -1,10 +1,11 @@
 import { Midi } from '@tonejs/midi';
-import { ImportError, baseName, hashBytes } from './importError';
+import { ImportError, hashBytes, titleFromFileName } from './importError';
 import { measureStartsInQuarters } from './measures';
 import { fitNotesToRange } from './rangeFit';
 import {
   averagePitch,
   guessRoles,
+  recountTracks,
   sortNotes,
   type Song,
   type SongNote,
@@ -13,6 +14,25 @@ import {
 } from './types';
 
 const DRUM_CHANNEL = 9;
+/** Nombres que ponen los programas a la pista de control o a una canción sin título. */
+const GENERIC_TITLE =
+  /^(control track|untitled|unnamed|sin t[ií]tulo|track \d+|pista \d+|sequence( \d+)?|tempo track)$/i;
+/**
+ * Nombres técnicos de pentagrama (LilyPond y otros) que no dicen nada a quien toca. Los nombres
+ * normales («Piano», «Mano derecha»…) se dejan como están.
+ */
+const STAFF_UP = new Set(['up', 'upper', 'one', 'treble', 'rh']);
+const STAFF_DOWN = new Set(['down', 'lower', 'two', 'bass', 'lh']);
+
+/** Nombre legible de una pista: «up:VcI» → «Pentagrama superior», «Piano:» → «Piano». */
+export function cleanTrackName(raw: string, index: number): string {
+  const name = raw.trim().replace(/[:\s]+$/, '');
+  const head = name.split(':')[0]!.trim().toLowerCase();
+  if (STAFF_UP.has(head)) return 'Pentagrama superior';
+  if (STAFF_DOWN.has(head)) return 'Pentagrama inferior';
+  return name || `Pista ${index + 1}`;
+}
+
 const MIN_DURATION = 0.05;
 /** Altura que separa las manos cuando todo el piano viene en una sola pista. */
 const SPLIT_PITCH = 60;
@@ -36,7 +56,7 @@ export function importMidi(data: Uint8Array, fileName: string): Song {
   if (!sources.length) throw new ImportError('El archivo MIDI no tiene notas que se puedan tocar.');
 
   let raw: RawTrack[] = sources.map((t, i) => ({
-    name: t.name.trim() || t.instrument.name || `Pista ${i + 1}`,
+    name: cleanTrackName(t.name || t.instrument.name, i),
     notes: t.notes.map((n) => ({
       pitch: n.midi,
       start: n.time,
@@ -67,14 +87,15 @@ export function importMidi(data: Uint8Array, fileName: string): Song {
     averagePitch: averagePitch(t.notes as SongNote[]),
   }));
   const roles = fixedRoles ?? guessRoles(trackInfo);
-  const tracks = trackInfo.map((t, i) => ({ ...t, role: roles[i]! }));
+  const assigned = trackInfo.map((t, i) => ({ ...t, role: roles[i]! }));
 
   const allNotes: SongNote[] = [];
   raw.forEach((t, ti) => {
-    const hand = tracks[ti]!.role === 'left' ? 'left' : 'right';
+    const hand = assigned[ti]!.role === 'left' ? 'left' : 'right';
     for (const n of t.notes) allNotes.push({ ...n, hand, track: ti });
   });
   const { notes, shifted } = fitNotesToRange(sortNotes(allNotes));
+  const tracks = recountTracks(assigned, notes);
   const duration = Math.max(...notes.map((n) => n.start + n.duration));
 
   const h = midi.header;
@@ -95,7 +116,7 @@ export function importMidi(data: Uint8Array, fileName: string): Song {
 
   return {
     id: `midi-${hashBytes(data)}`,
-    title: h.name.trim() || baseName(fileName),
+    title: h.name.trim() && !GENERIC_TITLE.test(h.name.trim()) ? h.name.trim() : titleFromFileName(fileName),
     composer: null,
     source: 'midi',
     tracks,

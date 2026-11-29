@@ -19,3 +19,9 @@ export function hashBytes(bytes: Uint8Array): string {
 export function baseName(fileName: string): string {
   return fileName.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '');
 }
+
+/** Título a partir del nombre de archivo: «fur_Elise-WoO59.mid» → «Fur Elise WoO59». */
+export function titleFromFileName(fileName: string): string {
+  const t = baseName(fileName).replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Sin título';
+}

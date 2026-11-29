@@ -252,7 +252,7 @@ export function SheetView({ song }: { song: Song }) {
       <div
         ref={hostRef}
         onClick={onClick}
-        className="relative h-full overflow-auto bg-[#f7f4ec]"
+        className="relative h-full overflow-x-hidden overflow-y-auto bg-[#f7f4ec]"
         aria-label={`Partitura de ${song.title}. Pulsa un compás para ir a él.`}
         role="region"
       >
