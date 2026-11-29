@@ -71,6 +71,13 @@ export function averagePitch(notes: readonly SongNote[]): number {
   return notes.length ? notes.reduce((s, n) => s + n.pitch, 0) / notes.length : 60;
 }
 
+/** Vuelve a contar las notas de cada pista (tras quitar duplicadas al ajustar el rango). */
+export function recountTracks(tracks: SongTrack[], notes: readonly SongNote[]): SongTrack[] {
+  const counts = new Array<number>(tracks.length).fill(0);
+  for (const n of notes) if (n.track >= 0 && n.track < counts.length) counts[n.track]!++;
+  return tracks.map((t, i) => ({ ...t, noteCount: counts[i]! }));
+}
+
 /** Notas que suenan o se practican: las de pistas no desactivadas. */
 export function activeNotes(song: Song): SongNote[] {
   return song.notes.filter((n) => song.tracks[n.track]?.role !== 'off');

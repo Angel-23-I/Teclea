@@ -114,7 +114,7 @@ export default function App() {
           type="button"
           onClick={() => setLibraryOpen(true)}
           aria-haspopup="dialog"
-          className="flex min-w-0 items-center gap-2.5 rounded-[10px] border border-line bg-panel-2 px-3 py-1.5 hover:border-[#3a4566]"
+          className="flex max-w-[min(440px,34vw)] min-w-0 items-center gap-2.5 rounded-[10px] border border-line bg-panel-2 px-3 py-1.5 hover:border-[#3a4566]"
         >
           <span className="truncate font-semibold">{song.title}</span>
           <span className="hidden text-[12.5px] whitespace-nowrap text-muted sm:inline">

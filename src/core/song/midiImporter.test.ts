@@ -30,7 +30,7 @@ describe('importMidi', () => {
 
     const song = importMidi(data, 'C:\\musica\\vals.mid');
     expect(song.source).toBe('midi');
-    expect(song.title).toBe('vals');
+    expect(song.title).toBe('Vals');
     expect(song.tracks.map((t) => [t.name, t.role])).toEqual([
       ['Derecha', 'right'],
       ['Izquierda', 'left'],
@@ -70,5 +70,38 @@ describe('importMidi', () => {
       ),
     ).toThrow(ImportError);
     expect(() => importMidi(new Uint8Array([1, 2, 3]), 'roto.mid')).toThrow(ImportError);
+  });
+});
+
+describe('importMidi — nombres', () => {
+  it('no usa «control track» como título y limpia los nombres de pentagrama', () => {
+    const data = buildMidi((m) => {
+      m.header.name = 'control track';
+      const up = m.addTrack();
+      up.name = 'up:VcI';
+      up.addNote({ midi: 72, time: 0, duration: 0.5 });
+      const down = m.addTrack();
+      down.name = 'two:';
+      down.addNote({ midi: 48, time: 0, duration: 0.5 });
+      const other = m.addTrack();
+      other.name = 'Flauta:';
+      other.addNote({ midi: 79, time: 1, duration: 0.5 });
+    });
+    const song = importMidi(data, 'mi_sonatina-fácil.mid');
+    expect(song.title).toBe('Mi sonatina fácil');
+    expect(song.tracks.map((t) => t.name)).toEqual(['Pentagrama superior', 'Pentagrama inferior', 'Flauta']);
+  });
+
+  it('cuenta las notas de cada pista después de quitar las repetidas', () => {
+    const data = buildMidi((m) => {
+      const t = m.addTrack();
+      t.name = 'Piano';
+      t.addNote({ midi: 60, time: 0, duration: 0.5 });
+      t.addNote({ midi: 60, time: 0, duration: 0.5 }); // repetida: misma nota y mismo instante
+      t.addNote({ midi: 64, time: 0.5, duration: 0.5 });
+    });
+    const song = importMidi(data, 'x.mid');
+    expect(song.notes).toHaveLength(2);
+    expect(song.tracks.reduce((s, t) => s + t.noteCount, 0)).toBe(2);
   });
 });

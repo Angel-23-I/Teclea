@@ -94,5 +94,7 @@ describe('importMxl', () => {
     const song = importMxl(zip, 'vals.mxl');
     expect(song.title).toBe('Vals de prueba');
     expect(song.notes).toHaveLength(6);
+    // La misma partitura sin comprimir es la misma canción (no sale repetida en la biblioteca).
+    expect(importMusicXml(SCORE, 'vals.musicxml', strToU8(SCORE)).id).toBe(song.id);
   });
 });
