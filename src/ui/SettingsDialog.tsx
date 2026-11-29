@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { usePracticeSettings } from '../state/practice';
+import { currentProfileId } from '../state/profiles';
 import { useProgress } from '../state/progress';
 import { useSoundSettings } from '../state/soundSettings';
 import { Card, Modal, PercentSlider, Switch, secondaryButton } from './controls';
@@ -27,7 +28,7 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
 
   const clearProgress = async () => {
     await useProgress.getState().clear();
-    usePracticeSettings.getState().clearBest();
+    usePracticeSettings.getState().clearBest(currentProfileId());
     setConfirming(false);
     setCleared(true);
   };

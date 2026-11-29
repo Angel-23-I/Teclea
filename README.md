@@ -18,7 +18,7 @@ ordenador también estarán disponibles.
 
 ## Instalar
 
-`npm run tauri build` crea el instalador `Teclea_1.0.0_x64-setup.exe` (en
+`npm run tauri build` crea el instalador `Teclea_1.1.0_x64-setup.exe` (en
 `<CARGO_TARGET_DIR>/release/bundle/nsis/`). Cómo instalarlo en otro PC, la primera prueba con el
 PSR-E283 y cómo preparar un PC para desarrollar: [INSTALAR.md](INSTALAR.md).
 
@@ -80,6 +80,42 @@ src-tauri/      envoltorio de escritorio (Rust)
 - **Ajustes**: volumen del piano, metrónomo, clics en la cuenta atrás, atajos de teclado y borrar el
   progreso.
 
+## Perfiles y modo «Aprende»
+
+- **Perfiles:** al abrir Teclea con varios perfiles aparece «¿Quién va a tocar?». Cada perfil tiene su
+  racha, su progreso, sus récords y sus estrellas; las canciones y la calibración son para todos.
+- **Aprende** (botón en la cabecera; los perfiles infantiles entran directamente): 12 lecciones en 4
+  unidades para niños de 6 a 10 años que empiezan desde cero.
+  1. El teclado: blancas y negras, grupos de 2 y 3, dónde está Do.
+  2. Las notas: Do Re Mi, Fa y Sol, La y Si, los números de los dedos.
+  3. Leer partituras: el pentagrama, la clave de Sol y la clave de Fa.
+  4. Ritmo y teclas negras: negra, blanca y redonda; sostenidos y bemoles.
+- Cada lección se supera con 1 a 3 estrellas y desbloquea la siguiente. Se juega con el teclado de
+  verdad (por audio o MIDI), con el del ordenador o pulsando el teclado de la pantalla.
+- **Mis canciones:** las canciones fáciles se abren en modo Espera, mano derecha, al 80 %.
+
+## Dónde conseguir canciones
+
+Teclea abre MIDI (.mid) y MusicXML (.musicxml, .xml, .mxl). Para aprender van mejor las partituras
+MusicXML de piano a dos pentagramas: traen las manos separadas y, a veces, los dedos.
+
+- [MuseScore.com](https://musescore.com): la mayor colección. Con una cuenta gratuita se descargan en
+  MusicXML o MIDI las partituras de **dominio público** y las originales de sus autores (hay un límite
+  diario); el resto pide la suscripción Pro. Busca «easy piano» o «piano fácil».
+- [OpenScore](https://openscore.cc): partituras de dominio público pasadas a MusicXML, libres para
+  cualquier uso.
+- [Mutopia Project](https://www.mutopiaproject.org): música clásica libre en MIDI y PDF; más de un
+  tercio de las obras son para piano.
+- [IMSLP](https://imslp.org): la mayor biblioteca de partituras de dominio público, casi todo en PDF
+  (algunas obras traen MusicXML).
+- [Proyecto Gutenberg](https://www.gutenberg.org): partituras en MusicXML, MIDI y PDF.
+
+Consejos:
+
+- Si un MIDI trae muchos instrumentos, quita las pistas que sobren en «Pistas y manos».
+- Un PDF se puede pasar a MusicXML con MuseScore Studio (Importar PDF) o con Audiveris.
+- Las canciones modernas tienen derechos de autor: úsalas solo para tu práctica personal.
+
 ## Escuchar el PSR-E283 por audio
 
 1. Conecta la salida **PHONES/OUTPUT** del teclado a la entrada de línea (o de micrófono) del PC con
@@ -104,5 +140,8 @@ acceso a las aplicaciones de escritorio.
 | 5    | Práctica: modos Espera y Ritmo, manos separadas, puntuación             |
 | 6    | Biblioteca, progreso, vista de partitura, pulido                        |
 | 7    | Instalador para Windows (NSIS), seguridad (CSP) y versión 1.0.0         |
+| 8    | Perfiles, modo «Aprende» para niños y 9 canciones nuevas                |
+
+Las ideas para seguir mejorando están en [MEJORAS.md](MEJORAS.md).
 
 El prototipo interactivo de la interfaz está en `teclea-prototipo.html`.

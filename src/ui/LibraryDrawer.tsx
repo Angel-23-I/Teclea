@@ -3,8 +3,11 @@ import { ACCEPTED_EXTENSIONS } from '../core/song/importSong';
 import type { Song } from '../core/song/types';
 import { isBuiltin, useLibrary } from '../state/library';
 import { usePracticeSettings } from '../state/practice';
+import { useProfiles } from '../state/profiles';
 import { formatTime, shiftedNotesMessage } from './format';
 import { useDialog } from './useDialog';
+
+const LEVEL_LABEL = { 1: 'Inicial', 2: 'Fácil', 3: 'Media' } as const;
 
 const SOURCE_LABEL: Record<Song['source'], string> = {
   builtin: 'Incluida',
@@ -30,10 +33,11 @@ function TrashIcon() {
 export function LibraryDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { songs, currentId, select, importFile, removeSong, storage } = useLibrary();
   const best = usePracticeSettings((p) => p.best);
+  const profileId = useProfiles((p) => p.currentId);
   const bestFor = (id: string) => {
     let top: number | null = null;
     for (const [key, value] of Object.entries(best))
-      if (key.startsWith(id + '|')) top = Math.max(top ?? 0, value);
+      if (key.startsWith(`${profileId}|${id}|`)) top = Math.max(top ?? 0, value);
     return top;
   };
   const [dragging, setDragging] = useState(false);
@@ -123,7 +127,7 @@ export function LibraryDrawer({ open, onClose }: { open: boolean; onClose: () =>
                         >
                           <span className="truncate font-semibold">{song.title}</span>
                           <span className="rounded-full border border-line px-2 py-0.5 text-[11px] text-muted">
-                            {SOURCE_LABEL[song.source]}
+                            {song.level ? LEVEL_LABEL[song.level] : SOURCE_LABEL[song.source]}
                           </span>
                           <span className="truncate text-[12.5px] text-muted">
                             {song.composer ?? 'Autor desconocido'}

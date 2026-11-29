@@ -1,72 +1,6 @@
-import { measureStartsInQuarters } from './measures';
-import { averagePitch, sortNotes, type Finger, type Hand, type Song, type SongNote } from './types';
-
-/** [nota MIDI, inicio en negras, duración en negras, mano, dedo] */
-type BeatNote = [number, number, number, Hand, Finger | null];
-
-interface BeatSong {
-  id: string;
-  title: string;
-  composer: string;
-  bpm: number;
-  timeSignature: [number, number];
-  /** Negras de anacrusa antes del primer compás completo. */
-  pickup: number;
-  notes: BeatNote[];
-}
-
-const R: Hand = 'right';
-const L: Hand = 'left';
-
-function sequence(list: [number, number, Finger | null][], hand: Hand, start = 0): BeatNote[] {
-  const out: BeatNote[] = [];
-  let b = start;
-  for (const [pitch, dur, finger] of list) {
-    out.push([pitch, b, dur, hand, finger]);
-    b += dur;
-  }
-  return out;
-}
-
-function buildSong(def: BeatSong): Song {
-  const spq = 60 / def.bpm;
-  const notes: SongNote[] = sortNotes(
-    def.notes.map(([pitch, beat, dur, hand, finger]) => ({
-      pitch,
-      start: beat * spq,
-      duration: dur * spq * 0.96,
-      hand,
-      track: hand === 'right' ? 0 : 1,
-      finger,
-    })),
-  );
-  const duration = Math.max(...notes.map((n) => n.start + n.duration));
-  const [beats, beatType] = def.timeSignature;
-  const right = notes.filter((n) => n.track === 0);
-  const left = notes.filter((n) => n.track === 1);
-  return {
-    id: def.id,
-    title: def.title,
-    composer: def.composer,
-    source: 'builtin',
-    tracks: [
-      { name: 'Mano derecha', role: 'right', noteCount: right.length, averagePitch: averagePitch(right) },
-      { name: 'Mano izquierda', role: 'left', noteCount: left.length, averagePitch: averagePitch(left) },
-    ],
-    notes,
-    measures: [
-      ...(def.pickup ? [0] : []),
-      ...measureStartsInQuarters([{ quarter: 0, beats, beatType }], duration / spq - def.pickup).map(
-        (q) => (q + def.pickup) * spq,
-      ),
-    ].filter((t) => t <= duration),
-    timeSignature: def.timeSignature,
-    tempo: [{ time: 0, bpm: def.bpm }],
-    duration,
-    shiftedNotes: 0,
-    warnings: [],
-  };
-}
+import { buildSong, L, R, sequence, type BeatSong } from './beatSong';
+import { EXTRA_SONGS } from './builtinExtra';
+import type { Finger, Hand, Song } from './types';
 
 const scaleUp = [60, 62, 64, 65, 67, 69, 71, 72, 71, 69, 67, 65, 64, 62, 60];
 const scaleFingersR: Finger[] = [1, 2, 3, 1, 2, 3, 4, 5, 4, 3, 2, 1, 3, 2, 1];
@@ -213,4 +147,5 @@ const ELISA: BeatSong = {
   notes: ELISA_16THS.map(([i, pitch, dur, hand, finger]) => [pitch, i * 0.25, dur * 0.25, hand, finger]),
 };
 
-export const BUILTIN_SONGS: readonly Song[] = [SCALE, ODE, ELISA].map(buildSong);
+// Las primeras tres conservan su posición: la app y los tests las buscan por índice.
+export const BUILTIN_SONGS: readonly Song[] = [SCALE, ODE, ELISA, ...EXTRA_SONGS].map(buildSong);

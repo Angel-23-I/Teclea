@@ -4,7 +4,7 @@
 
 No hace falta instalar Node, Rust ni Visual Studio: basta con el instalador.
 
-1. Copia `Teclea_1.0.0_x64-setup.exe` al otro PC (por USB, nube…). Se genera en
+1. Copia `Teclea_1.1.0_x64-setup.exe` al otro PC (por USB, nube…). Se genera en
    `D:\DevCache\cargo-target\release\bundle\nsis\` con `npm run tauri build`.
 2. Ábrelo. Como no está firmado, Windows puede mostrar **«Windows protegió su PC»**: pulsa
    _Más información_ → _Ejecutar de todas formas_.

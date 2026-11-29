@@ -81,7 +81,7 @@ describe('progreso guardado', () => {
     useProgress.setState({ days: [], sessions: [], loaded: false });
     await useProgress.getState().load();
     const { days, sessions } = useProgress.getState();
-    expect(days).toEqual([{ date: '2026-11-24', seconds: 75, hits: 7 }]);
+    expect(days).toEqual([{ profileId: 'principal', date: '2026-11-24', seconds: 75, hits: 7 }]);
     expect(sessions).toHaveLength(1);
     expect(sessions[0]!.accuracy).toBe(90);
   });
