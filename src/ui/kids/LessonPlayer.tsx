@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MetronomeClick } from '../../audio/metronome';
-import { judgeRhythm, lessonStars, rhythmOnsets, type Exercise } from '../../core/kids/exercises';
+import {
+  judgeRhythm,
+  lessonStars,
+  rhythmOnsets,
+  stepComplete,
+  type Exercise,
+  type HandStep,
+} from '../../core/kids/exercises';
 import { seededRandom, whiteName, type Card, type Lesson } from '../../core/kids/lessons';
 import { ACCENT } from '../../core/song/beats';
 import type { SongNote } from '../../core/song/types';
@@ -81,7 +88,9 @@ export function LessonPlayer({
   const [phase, setPhase] = useState<Phase>({ kind: 'cards', i: 0 });
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [marks, setMarks] = useState<Map<number, KeyMark>>(new Map());
-  const [step, setStep] = useState(0); // secuencias
+  const [step, setStep] = useState(0); // secuencias y ejercicios a dos manos
+  /** Cuándo se tocó cada nota del paso actual (para saber si dos notas fueron «a la vez»). */
+  const chordHits = useRef(new Map<number, number>());
   const [rhythm, setRhythm] = useState<RhythmState>({ status: 'idle' });
   const [activeFigure, setActiveFigure] = useState(-1);
   const firstTry = useRef(0);
@@ -105,6 +114,7 @@ export function LessonPlayer({
     setFeedback(null);
     setMarks(new Map());
     setStep(0);
+    chordHits.current.clear();
     setRhythm({ status: 'idle' });
     setActiveFigure(-1);
     missed.current = false;
@@ -202,6 +212,30 @@ export function LessonPlayer({
           ]),
         );
       }
+      case 'twoHands': {
+        const s = ex.steps[step]!;
+        if (!s.pitches.includes(p)) {
+          chordHits.current.clear();
+          const m = new Map<number, KeyMark>(s.pitches.map((q) => [q, 'hint']));
+          m.set(p, 'bad');
+          return wrong(`Ahora: ${describeStep(s)}.`, m);
+        }
+        chordHits.current.set(p, e.time / 1000);
+        if (stepComplete(s, chordHits.current)) {
+          chordHits.current.clear();
+          const ok = new Map<number, KeyMark>(s.pitches.map((q) => [q, 'ok']));
+          if (step + 1 >= ex.steps.length) return correct(ok);
+          setStep(step + 1);
+          setMarks(ok);
+          setFeedback(null);
+          return;
+        }
+        // Una de las dos ya sonaba hace rato: hay que tocarlas juntas.
+        if (s.pitches.some((q) => q !== p && chordHits.current.has(q))) {
+          setFeedback({ tone: 'info', text: '¡Casi! Tienen que sonar a la vez, como una palmada.' });
+        }
+        return;
+      }
       case 'rhythm': {
         // Con micrófono, los clics agudos del metrónomo podrían parecer notas.
         if (isAudio(e) && p >= 84) return;
@@ -271,6 +305,9 @@ export function LessonPlayer({
     else if (ex.kind === 'sequence') {
       muteAudioUntil.current = performance.now() + ex.pitches.length * 450 + 400;
       ex.pitches.forEach((p, i) => setTimeout(() => playNote(p, 380), i * 450));
+    } else if (ex.kind === 'twoHands') {
+      muteAudioUntil.current = performance.now() + ex.steps.length * 500 + 400;
+      ex.steps.forEach((st, i) => setTimeout(() => st.pitches.forEach((p) => playNote(p, 420)), i * 500));
     }
   };
 
@@ -372,23 +409,53 @@ export function LessonPlayer({
               </div>
             )}
 
+            {ex.kind === 'twoHands' && <StepChips steps={ex.steps} current={step} />}
+
             {ex.kind !== 'rhythm' && (
               <div className="w-full">
                 <KidKeyboard
                   range={ex.range}
-                  labels={ex.kind === 'findKey' ? ex.labels : ex.kind === 'sequence'}
+                  labels={
+                    ex.kind === 'findKey' ? ex.labels : ex.kind === 'sequence' || ex.kind === 'twoHands'
+                  }
                   marked={ex.kind === 'findKey' ? ex.marked : undefined}
                   marks={
                     ex.kind === 'nameKey'
                       ? new Map([...marks, [ex.pitch, marks.get(ex.pitch) ?? 'target']])
                       : ex.kind === 'sequence'
                         ? new Map([...marks, [ex.pitches[step]!, marks.get(ex.pitches[step]!) ?? 'target']])
-                        : marks
+                        : ex.kind === 'twoHands'
+                          ? new Map([
+                              ...marks,
+                              ...ex.steps[step]!.pitches.map(
+                                (q) => [q, marks.get(q) ?? 'target'] as [number, KeyMark],
+                              ),
+                            ])
+                          : marks
                   }
                   fingers={
                     ex.kind === 'sequence'
                       ? new Map(ex.pitches.map((p, i) => [p, ex.fingers[i]!] as [number, number]))
-                      : undefined
+                      : ex.kind === 'twoHands'
+                        ? new Map(
+                            ex.steps.flatMap((st) =>
+                              st.pitches.map((p, i) => [p, st.fingers[i]!] as [number, number]),
+                            ),
+                          )
+                        : undefined
+                  }
+                  fingerHands={
+                    ex.kind === 'twoHands'
+                      ? new Map(
+                          ex.steps.flatMap((st) =>
+                            st.pitches.map((p, i) => [p, st.hands[i]!] as [number, 'left' | 'right']),
+                          ),
+                        )
+                      : ex.kind === 'sequence' && ex.pitches.every((p) => p < 60)
+                        ? new Map(ex.pitches.map((p) => [p, 'left'] as [number, 'left' | 'right']))
+                        : ex.kind === 'sequence'
+                          ? new Map(ex.pitches.map((p) => [p, 'right'] as [number, 'left' | 'right']))
+                          : undefined
                   }
                   pressed={pressed}
                 />
@@ -492,6 +559,50 @@ export function LessonPlayer({
           </div>
         )}
       </main>
+    </div>
+  );
+}
+
+const HAND_NAME = { left: 'izquierda', right: 'derecha' } as const;
+
+/** «Do con la izquierda y Mi con la derecha, a la vez». */
+function describeStep(s: HandStep): string {
+  const parts = s.pitches.map((p, i) => `${whiteName(p)} con la ${HAND_NAME[s.hands[i]!]}`);
+  return parts.length > 1 ? `${parts.join(' y ')}, a la vez` : parts[0]!;
+}
+
+/** Los pasos del ejercicio: naranja la derecha, azul la izquierda; los de dos notas, juntos. */
+function StepChips({ steps, current }: { steps: HandStep[]; current: number }) {
+  return (
+    <div className="flex max-w-full flex-wrap justify-center gap-2" aria-label="Pasos">
+      {steps.map((s, i) => (
+        <span
+          key={i}
+          aria-current={i === current ? 'step' : undefined}
+          className={`flex flex-col gap-1 rounded-2xl border-2 p-1.5 ${
+            i < current
+              ? 'border-[#4ade80] bg-[#dcfce7]'
+              : i === current
+                ? 'border-[#ff7a45] bg-white shadow-[0_0_0_4px_#ffe3cf]'
+                : 'border-[#f0dcc0] bg-white opacity-70'
+          }`}
+        >
+          {/* La derecha arriba y la izquierda abajo, como en la partitura. */}
+          {[...s.pitches.keys()]
+            .sort((a, b) => s.pitches[b]! - s.pitches[a]!)
+            .map((k) => (
+              <span
+                key={k}
+                className={`grid min-w-12 place-items-center rounded-xl px-2 py-0.5 font-display text-[15px] leading-tight font-bold text-white ${
+                  s.hands[k] === 'left' ? 'bg-[#2f8fc4]' : 'bg-[#e07b2f]'
+                }`}
+              >
+                {whiteName(s.pitches[k]!)}
+                <span className="text-[10.5px] font-semibold opacity-90">dedo {s.fingers[k]}</span>
+              </span>
+            ))}
+        </span>
+      ))}
     </div>
   );
 }

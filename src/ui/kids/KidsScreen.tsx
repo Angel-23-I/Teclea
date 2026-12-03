@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LESSONS, UNITS, lessonById } from '../../core/kids/lessons';
+import type { HandChoice } from '../../core/practice/session';
 import type { Song } from '../../core/song/types';
 import { isUnlocked, useKids } from '../../state/kids';
 import { useLibrary } from '../../state/library';
@@ -7,6 +8,16 @@ import { useCurrentProfile } from '../../state/profiles';
 import { LessonPlayer } from './LessonPlayer';
 
 const LEVEL_LABEL = { 1: 'Para empezar', 2: 'Un poco más', 3: 'Reto' } as const;
+
+/** Botones de tocar: naranja la derecha, azul la izquierda, y el principal para las dos manos. */
+const handBtn = (hands: HandChoice) =>
+  `self-start rounded-2xl px-4 py-2 font-display font-bold ${
+    hands === 'both'
+      ? 'bg-[#ff7a45] text-white shadow-[0_3px_0_#d9592a] hover:bg-[#ff8a5b]'
+      : hands === 'left'
+        ? 'border-2 border-[#9ccbe6] bg-[#eaf5fc] text-[#1d6f9c] hover:bg-[#dbeefa]'
+        : 'border-2 border-[#f5c39c] bg-[#fff1e6] text-[#b4531a] hover:bg-[#ffe6d2]'
+  }`;
 
 function Stars({ n, size = 'text-lg' }: { n: number; size?: string }) {
   return (
@@ -38,7 +49,7 @@ export function KidsScreen({
   onPlaySong,
 }: {
   onClose: () => void;
-  onPlaySong: (song: Song) => void;
+  onPlaySong: (song: Song, hands: HandChoice) => void;
 }) {
   const profile = useCurrentProfile();
   const allStars = useKids((k) => k.stars[profile.id]);
@@ -163,7 +174,8 @@ export function KidsScreen({
               Mis canciones
             </h2>
             <p className="text-[17px] text-[#6b6280]">
-              Las notas caen sobre el teclado y la canción te espera hasta que tocas la nota correcta.
+              Las notas caen sobre el teclado y la canción te espera hasta que tocas la nota correcta. En las
+              canciones a dos manos: primero cada mano sola y, cuando te salgan, ¡las dos juntas!
             </p>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-3">
               {songs.map((song) => (
@@ -174,13 +186,43 @@ export function KidsScreen({
                   <span className="text-sm font-bold text-[#c2410c]">{LEVEL_LABEL[song.level!]}</span>
                   <span className="font-display text-lg leading-tight font-bold">{song.title}</span>
                   <span className="text-[14px] text-[#6b6280]">{song.composer}</span>
-                  <button
-                    type="button"
-                    onClick={() => onPlaySong(song)}
-                    className="mt-1 self-start rounded-2xl bg-[#ff7a45] px-5 py-2 font-display font-bold text-white shadow-[0_3px_0_#d9592a] hover:bg-[#ff8a5b]"
-                  >
-                    Tocar
-                  </button>
+                  {song.tracks.some((t) => t.role === 'left') ? (
+                    <div
+                      className="mt-1 flex flex-wrap gap-2"
+                      role="group"
+                      aria-label={`Tocar ${song.title}`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onPlaySong(song, 'right')}
+                        className={handBtn('right')}
+                      >
+                        Derecha
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onPlaySong(song, 'left')}
+                        className={handBtn('left')}
+                      >
+                        Izquierda
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onPlaySong(song, 'both')}
+                        className={handBtn('both')}
+                      >
+                        Dos manos
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onPlaySong(song, 'right')}
+                      className={handBtn('both')}
+                    >
+                      Tocar
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

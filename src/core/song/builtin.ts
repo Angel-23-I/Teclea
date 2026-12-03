@@ -8,6 +8,7 @@ const scaleFingersL: Finger[] = [5, 4, 3, 2, 1, 3, 2, 1, 2, 3, 1, 2, 3, 4, 5];
 
 const SCALE: BeatSong = {
   id: 'builtin-escala-do',
+  level: 1,
   title: 'Escala de Do mayor',
   composer: 'Ejercicio a dos manos',
   bpm: 76,
@@ -27,6 +28,7 @@ const SCALE: BeatSong = {
 
 const ODE: BeatSong = {
   id: 'builtin-himno-alegria',
+  level: 2,
   title: 'Himno de la alegría',
   composer: 'Ludwig van Beethoven',
   bpm: 100,

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import type { HandChoice } from './core/practice/session';
 import { initialBpm, type Song } from './core/song/types';
 import { engine } from './playback/usePlayback';
 import { practice } from './practice/controller';
@@ -56,10 +57,10 @@ export default function App() {
     setKidsOpen(true);
   };
   // Canción de «Mis canciones»: con los ajustes más fáciles.
-  const playKidSong = (s: Song) => {
+  const playKidSong = (s: Song, hands: HandChoice) => {
     useLibrary.getState().select(s.id);
     usePracticeSettings.getState().setMode('wait');
-    usePracticeSettings.getState().setHands('right');
+    usePracticeSettings.getState().setHands(hands);
     engine.setSpeed(0.8);
     const view = useViewSettings.getState();
     view.setStageView('notes');
