@@ -1,5 +1,5 @@
 import { isBlackKey } from '../music/notes';
-import type { Exercise, KeyRange } from './exercises';
+import type { Exercise, HandStep, KeyRange } from './exercises';
 import type { Clef } from './staff';
 
 /** Lecciones del modo «Aprende», para niños de 6 a 10 años que empiezan desde cero. */
@@ -32,6 +32,7 @@ export const UNITS = [
   { n: 2, title: 'Las notas' },
   { n: 3, title: 'Leer partituras' },
   { n: 4, title: 'Ritmo y teclas negras' },
+  { n: 5, title: 'Las dos manos' },
 ] as const;
 
 /** Nombres de las 7 notas blancas y su posición dentro de la octava. */
@@ -137,6 +138,21 @@ function readNotes(pitches: number[], clef: Clef, n: number, rand: () => number)
     range: clef === 'treble' ? ([60, 83] as KeyRange) : ([43, 64] as KeyRange),
   }));
 }
+
+/** Posición de Do de cada mano y su dedo: izquierda Do3–Sol3 (dedos 5→1), derecha Do4–Sol4 (1→5). */
+const LH_POS = [48, 50, 52, 53, 55];
+const RH_POS = [60, 62, 64, 65, 67];
+const lhFinger = (p: number) => 5 - LH_POS.indexOf(p);
+const rhFinger = (p: number) => RH_POS.indexOf(p) + 1;
+const BOTH_HANDS: KeyRange = [48, 71];
+/** Paso de la mano derecha, de la izquierda, o de las dos a la vez. */
+const R = (p: number): HandStep => ({ pitches: [p], fingers: [rhFinger(p)], hands: ['right'] });
+const Lh = (p: number): HandStep => ({ pitches: [p], fingers: [lhFinger(p)], hands: ['left'] });
+const T = (left: number, right: number): HandStep => ({
+  pitches: [left, right],
+  fingers: [lhFinger(left), rhFinger(right)],
+  hands: ['left', 'right'],
+});
 
 export const LESSONS: Lesson[] = [
   {
@@ -423,6 +439,154 @@ export const LESSONS: Lesson[] = [
           labels: true,
         };
       }),
+  },
+  {
+    id: 'mano-izquierda',
+    unit: 5,
+    title: 'Tu mano izquierda',
+    summary: 'Los dedos de la otra mano',
+    cards: [
+      {
+        title: 'Ahora, la mano izquierda',
+        text: 'En la mano izquierda los números son iguales: el pulgar es el 1 y el meñique el 5. Pero va al revés: el meñique queda a la izquierda.',
+        visual: { kind: 'hands' },
+      },
+      {
+        title: 'La posición de Do, a la izquierda',
+        text: 'Pon el meñique izquierdo en el Do que está una octava por debajo del Do central. Cada dedo descansa en una tecla: Do, Re, Mi, Fa y Sol.',
+        visual: { kind: 'keyboard', range: [48, 60], marked: LH_POS, labels: true },
+      },
+    ],
+    make: (rand) => {
+      const seq = (pitches: number[], prompt: string): Exercise => ({
+        kind: 'sequence',
+        prompt,
+        pitches,
+        fingers: pitches.map(lhFinger),
+        range: [48, 60],
+      });
+      return [
+        seq(LH_POS, 'Mano izquierda: dedos 5, 4, 3, 2 y 1'),
+        seq([...LH_POS].reverse(), 'Vuelve: dedos 1, 2, 3, 4 y 5'),
+        seq([48, 50, 52, 50, 48], 'Do, Re, Mi y vuelta'),
+        seq([55, 53, 52, 53, 55], 'Sol, Fa, Mi y vuelta'),
+        seq(
+          Array.from({ length: 5 }, () => pick(LH_POS, rand)),
+          'Sigue los números de los dedos',
+        ),
+      ];
+    },
+  },
+  {
+    id: 'turnos',
+    unit: 5,
+    title: 'Una y luego la otra',
+    summary: 'Las manos se turnan',
+    cards: [
+      {
+        title: 'Pregunta y respuesta',
+        text: 'Pon las dos manos en posición de Do: la derecha en el Do central y la izquierda una octava más abajo. Una mano toca y la otra le contesta.',
+        visual: { kind: 'keyboard', range: BOTH_HANDS, marked: [...LH_POS, ...RH_POS], labels: true },
+      },
+    ],
+    make: (rand) => {
+      const two = (steps: HandStep[], prompt: string): Exercise => ({
+        kind: 'twoHands',
+        prompt,
+        steps,
+        range: BOTH_HANDS,
+      });
+      const random = Array.from({ length: 6 }, (_, i) =>
+        i % 2 === 0 ? R(pick(RH_POS, rand)) : Lh(pick(LH_POS, rand)),
+      );
+      return [
+        two([R(60), R(62), R(64), Lh(48), Lh(50), Lh(52)], 'La derecha canta, la izquierda contesta'),
+        two([Lh(48), Lh(52), Lh(55), R(60), R(64), R(67)], 'Ahora empieza la izquierda'),
+        two([R(60), Lh(48), R(62), Lh(50), R(64), Lh(52)], 'Una nota cada mano'),
+        two(
+          [Lh(48), Lh(50), Lh(52), Lh(53), Lh(55), R(60), R(62), R(64), R(65), R(67)],
+          'La escalera: sube con una y sigue con la otra',
+        ),
+        two(random, 'Sigue los colores: naranja derecha, azul izquierda'),
+      ];
+    },
+  },
+  {
+    id: 'a-la-vez',
+    unit: 5,
+    title: 'Las dos a la vez',
+    summary: 'Dos notas juntas, una con cada mano',
+    cards: [
+      {
+        title: '¡A la vez!',
+        text: 'Cuando dos notas están juntas en un paso, se tocan al mismo tiempo: una con cada mano, como si dieras una palmada.',
+        visual: { kind: 'keyboard', range: BOTH_HANDS, marked: [48, 60], labels: true },
+      },
+    ],
+    make: (rand) => {
+      const two = (steps: HandStep[], prompt: string): Exercise => ({
+        kind: 'twoHands',
+        prompt,
+        steps,
+        range: BOTH_HANDS,
+      });
+      const pairs = Array.from({ length: 4 }, () => {
+        const i = Math.floor(rand() * 5);
+        return T(LH_POS[i]!, RH_POS[i]!);
+      });
+      return [
+        two([T(48, 60), T(48, 60), T(48, 60)], 'Do con las dos manos, tres veces'),
+        two([T(48, 60), T(50, 62), T(52, 64)], 'Do, Re y Mi a la vez'),
+        two([T(52, 64), T(50, 62), T(48, 60)], 'Mi, Re y Do a la vez'),
+        two([T(55, 60), T(53, 62), T(52, 64), T(50, 65), T(48, 67)], 'Como un espejo: las manos se separan'),
+        two(pairs, 'La misma nota con las dos manos'),
+      ];
+    },
+  },
+  {
+    id: 'melodia-bajo',
+    unit: 5,
+    title: 'Melodía y bajo',
+    summary: 'Tus primeras canciones a dos manos',
+    cards: [
+      {
+        title: 'La derecha canta, la izquierda acompaña',
+        text: 'La mano derecha toca la melodía. La izquierda toca una nota grave junto con la primera nota de cada trozo, y la deja sonar.',
+        visual: { kind: 'keyboard', range: BOTH_HANDS, marked: [48, 55, 60, 62, 64, 65, 67], labels: true },
+      },
+    ],
+    make: () => {
+      const two = (steps: HandStep[], prompt: string): Exercise => ({
+        kind: 'twoHands',
+        prompt,
+        steps,
+        range: BOTH_HANDS,
+      });
+      return [
+        two([T(48, 60), R(62), R(64), T(55, 62), R(60)], 'Calentamos: Do, Re, Mi con bajo'),
+        two([T(48, 60), R(62), R(64), R(60), T(48, 60), R(62), R(64), R(60)], 'Martinillo'),
+        two([T(48, 64), R(62), R(60), R(62), T(48, 64), R(64), R(64)], 'Mary tenía un corderito'),
+        two([T(48, 64), R(64), R(65), R(67), T(55, 67), R(65), R(64), R(62)], 'Himno de la alegría'),
+        two(
+          [
+            T(48, 64),
+            R(62),
+            R(60),
+            R(62),
+            T(48, 64),
+            R(64),
+            R(64),
+            R(64),
+            T(55, 62),
+            R(62),
+            R(64),
+            R(62),
+            T(48, 60),
+          ],
+          '¡Mary entera, con las dos manos!',
+        ),
+      ];
+    },
   },
 ];
 

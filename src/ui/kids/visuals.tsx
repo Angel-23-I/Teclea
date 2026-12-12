@@ -8,6 +8,10 @@ import { noteColor } from './noteColors';
 
 export type KeyMark = 'hint' | 'ok' | 'bad' | 'target';
 
+/** Color del número de dedo según la mano (como los pasos del ejercicio). */
+const handFill = (hand: 'left' | 'right' | undefined) =>
+  hand === 'left' ? '#2f8fc4' : hand === 'right' ? '#e07b2f' : '#2b2340';
+
 const MARK_FILL: Record<KeyMark, string> = {
   hint: '#fde047',
   target: '#fde047',
@@ -25,6 +29,7 @@ export function KidKeyboard({
   marked = [],
   labels = false,
   fingers,
+  fingerHands,
   pressed,
   interactive = true,
 }: {
@@ -36,6 +41,8 @@ export function KidKeyboard({
   labels?: boolean;
   /** Número de dedo encima de algunas teclas. */
   fingers?: ReadonlyMap<number, number>;
+  /** Mano de cada dedo: el círculo sale azul (izquierda) o naranja (derecha). */
+  fingerHands?: ReadonlyMap<number, 'left' | 'right'>;
   /** Teclas que se están tocando ahora. */
   pressed?: ReadonlySet<number>;
   interactive?: boolean;
@@ -117,7 +124,7 @@ export function KidKeyboard({
             {labels && small && <circle cx={x + W / 2} cy={H - 18} r={7} fill={noteColor(p)} />}
             {finger != null && (
               <>
-                <circle cx={x + W / 2} cy={-15} r={12} fill="#2b2340" />
+                <circle cx={x + W / 2} cy={-15} r={12} fill={handFill(fingerHands?.get(p))} />
                 <text
                   x={x + W / 2}
                   y={-15}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { KEY_MAX, KEY_MIN } from '../music/notes';
-import { judgeRhythm, lessonStars, rhythmOnsets } from './exercises';
+import { judgeRhythm, lessonStars, rhythmOnsets, stepComplete } from './exercises';
 import { LESSONS, UNITS, seededRandom, whiteName } from './lessons';
 import { diatonicStep, staffPosition } from './staff';
 
@@ -81,6 +81,14 @@ describe('lecciones', () => {
           } else if (ex.kind === 'sequence') {
             expect(ex.pitches.every((p) => p >= a && p <= b)).toBe(true);
             expect(ex.fingers.every((f) => f != null && f >= 1 && f <= 5)).toBe(true);
+          } else if (ex.kind === 'twoHands') {
+            for (const s of ex.steps) {
+              expect(s.pitches.every((p) => p >= a && p <= b)).toBe(true);
+              expect(s.fingers.every((f) => f >= 1 && f <= 5)).toBe(true);
+              expect(s.hands).toHaveLength(s.pitches.length);
+              // La izquierda siempre toca por debajo del Do central y la derecha desde él.
+              s.pitches.forEach((p, i) => expect(s.hands[i] === 'left' ? p < 60 : p >= 60).toBe(true));
+            }
           } else {
             expect(ex.pitch).toBeGreaterThanOrEqual(a);
             expect(ex.pitch).toBeLessThanOrEqual(b);
@@ -92,4 +100,42 @@ describe('lecciones', () => {
       }
     },
   );
+});
+
+describe('dos manos', () => {
+  const together = { pitches: [48, 60], fingers: [5, 1], hands: ['left', 'right'] as ('left' | 'right')[] };
+
+  it('un paso a la vez se completa si las dos notas se tocan casi juntas', () => {
+    expect(stepComplete(together, new Map([[48, 10]]))).toBe(false);
+    expect(
+      stepComplete(
+        together,
+        new Map([
+          [48, 10],
+          [60, 10.2],
+        ]),
+      ),
+    ).toBe(true);
+    expect(
+      stepComplete(
+        together,
+        new Map([
+          [48, 10],
+          [60, 11],
+        ]),
+      ),
+    ).toBe(false); // demasiado separadas
+  });
+
+  it('un paso de una sola nota se completa al tocarla', () => {
+    expect(stepComplete({ pitches: [62], fingers: [2], hands: ['right'] }, new Map([[62, 3]]))).toBe(true);
+  });
+
+  it('hay una unidad de dos manos con lecciones a la vez y por turnos', () => {
+    const unit5 = LESSONS.filter((l) => l.unit === 5);
+    expect(unit5.length).toBeGreaterThanOrEqual(4);
+    const all = unit5.flatMap((l) => l.make(seededRandom(1)));
+    expect(all.some((e) => e.kind === 'twoHands' && e.steps.some((s) => s.pitches.length === 2))).toBe(true);
+    expect(all.some((e) => e.kind === 'sequence' && e.pitches.every((p) => p < 60))).toBe(true);
+  });
 });

@@ -18,7 +18,7 @@ ordenador también estarán disponibles.
 
 ## Instalar
 
-`npm run tauri build` crea el instalador `Teclea_1.1.0_x64-setup.exe` (en
+`npm run tauri build` crea el instalador `Teclea_1.2.0_x64-setup.exe` (en
 `<CARGO_TARGET_DIR>/release/bundle/nsis/`). Cómo instalarlo en otro PC, la primera prueba con el
 PSR-E283 y cómo preparar un PC para desarrollar: [INSTALAR.md](INSTALAR.md).
 
@@ -84,15 +84,17 @@ src-tauri/      envoltorio de escritorio (Rust)
 
 - **Perfiles:** al abrir Teclea con varios perfiles aparece «¿Quién va a tocar?». Cada perfil tiene su
   racha, su progreso, sus récords y sus estrellas; las canciones y la calibración son para todos.
-- **Aprende** (botón en la cabecera; los perfiles infantiles entran directamente): 12 lecciones en 4
+- **Aprende** (botón en la cabecera; los perfiles infantiles entran directamente): 16 lecciones en 5
   unidades para niños de 6 a 10 años que empiezan desde cero.
   1. El teclado: blancas y negras, grupos de 2 y 3, dónde está Do.
   2. Las notas: Do Re Mi, Fa y Sol, La y Si, los números de los dedos.
   3. Leer partituras: el pentagrama, la clave de Sol y la clave de Fa.
   4. Ritmo y teclas negras: negra, blanca y redonda; sostenidos y bemoles.
+  5. Las dos manos: la mano izquierda, manos por turnos, las dos a la vez y melodía con bajo.
 - Cada lección se supera con 1 a 3 estrellas y desbloquea la siguiente. Se juega con el teclado de
   verdad (por audio o MIDI), con el del ordenador o pulsando el teclado de la pantalla.
-- **Mis canciones:** las canciones fáciles se abren en modo Espera, mano derecha, al 80 %.
+- **Mis canciones:** las canciones fáciles se abren en modo Espera al 80 %. Las que tienen dos manos
+  se pueden tocar con la derecha, con la izquierda o con las dos.
 
 ## Dónde conseguir canciones
 
@@ -141,6 +143,7 @@ acceso a las aplicaciones de escritorio.
 | 6    | Biblioteca, progreso, vista de partitura, pulido                        |
 | 7    | Instalador para Windows (NSIS), seguridad (CSP) y versión 1.0.0         |
 | 8    | Perfiles, modo «Aprende» para niños y 9 canciones nuevas                |
+| 9    | «Aprende»: unidad «Las dos manos» y canciones a dos manos               |
 
 Las ideas para seguir mejorando están en [MEJORAS.md](MEJORAS.md).
 

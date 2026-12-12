@@ -56,7 +56,41 @@ export interface Rhythm extends Base {
   bpm: number;
 }
 
-export type Exercise = FindKey | NameKey | ReadNote | Sequence | Rhythm;
+/** Un paso de un ejercicio a dos manos: una nota, o varias que se tocan a la vez. */
+export interface HandStep {
+  pitches: number[];
+  /** Dedo y mano de cada nota (en el mismo orden que `pitches`). */
+  fingers: number[];
+  hands: ('left' | 'right')[];
+}
+
+/** Tocar con las dos manos, por turnos o a la vez, paso a paso. */
+export interface TwoHands extends Base {
+  kind: 'twoHands';
+  steps: HandStep[];
+  range: KeyRange;
+}
+
+export type Exercise = FindKey | NameKey | ReadNote | Sequence | Rhythm | TwoHands;
+
+/** Segundos de margen para que dos notas cuenten como tocadas «a la vez». */
+export const TOGETHER_WINDOW = 0.45;
+
+/**
+ * Si un paso está completo: todas sus notas tocadas y, si son varias, casi a la vez (la más
+ * antigua no más de `window` segundos antes de la última).
+ * @param hits última vez (en segundos) que se tocó cada nota del paso
+ */
+export function stepComplete(
+  step: HandStep,
+  hits: ReadonlyMap<number, number>,
+  window = TOGETHER_WINDOW,
+): boolean {
+  const times = step.pitches.map((p) => hits.get(p));
+  if (times.some((t) => t == null)) return false;
+  const ts = times as number[];
+  return Math.max(...ts) - Math.min(...ts) <= window;
+}
 
 /** Momentos (en segundos desde el primer pulso) en que hay que tocar cada figura del patrón. */
 export function rhythmOnsets(pattern: readonly number[], bpm: number): number[] {
